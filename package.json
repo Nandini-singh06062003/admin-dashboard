@@ -1,0 +1,16 @@
+{
+  "name": "worksphere-project",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+   "test": "node --test auth.test.mjs", 
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "next": "^16.5.0",
+    "react": "^19.3.1"
+  }
+}
