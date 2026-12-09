@@ -1,0 +1,124 @@
+# WorkSphere - Assessment 04
+## Authentication & Authorization (Backend Enforced)
+
+### 1. Project Overview
+WorkSphere is a Team Collaboration / Project Management Web App.
+The main goal of this Assessment was to implement Secure Authentication and Authorization, enforced on the Backend / Service Layer, not only in the Frontend (UI).
+This includes Secure Login, Short-lived Access Tokens, Refresh Token Rotation, Logout / Revocation, Role-Based Permissions and Record-Level Tenant Checks, all implemented in the Backend.
+
+### 2. Tech Stack
+- Frontend: Next.js (App Router), React, Tailwind CSS
+- Backend: Node.js, Express.js
+- Database: PostgreSQL
+- Authentication: JWT (Access Token) + Opaque Refresh Token
+- Password Hashing: bcryptjs
+- Token Hashing: SHA-256 (crypto)
+- Testing Tool: Postman
+
+### 3. Users & Roles
+- Rahul Sharma - rahul@test.com - Admin - Controls whole system
+- Priya Verma - priya@test.com - Manager - Manages team, creates Projects
+- Amit Patel - amit@test.com - Member - Views his Tasks
+
+### 4. Token System
+Access Token (JWT):
+- Expiry: Only 15 Minutes
+- Payload: id, email, org_id, role, type: access
+- Why so short: Even if stolen, it expires in 15 minutes
+- Send in Header: Authorization: Bearer <access-token>
+
+Refresh Token (Opaque Token):
+- Expiry: 7 Days
+- Type: Not JWT, created with crypto.randomBytes(40)
+- Work: Get new Access Token without entering Password again
+- Security: Only SHA-256 Hash stored in DB, plain token never stored
+
+### 5. Auth Flow
+Step 1 - Register: User registers, password hashed with bcrypt, default role member, gets Access + Refresh Token
+Step 2 - Login: Check Email + Password with bcrypt.compare, get org_id + role from memberships, give new tokens
+Step 3 - Protected API: Frontend sends Access Token, Backend auth Middleware verifies, if valid gives data else 401
+Step 4 - Refresh Rotation: Frontend sends old Refresh Token, Backend marks old as revoked = TRUE, gives new Access + Refresh Token. Old token used again gives 401
+Step 5 - Logout: Access Token hash added to revoked_tokens table, Refresh Token marked revoked = TRUE. Both tokens will not work again.
+
+### 6. API Endpoints
+POST /api/v1/auth/register - Create new user
+POST /api/v1/auth/login - Login with Email + Password
+POST /api/v1/auth/refresh - Get new Access Token with Refresh Token
+POST /api/v1/auth/logout - Logout, both tokens revoked
+GET /api/v1/auth/me - Get current user details
+
+### 7. Authorization - Backend Enforcement
+Auth Middleware - src/middleware/auth.js:
+1. Bearer Token in Header? If no, 401 Login required
+2. Token in revoked_tokens? If yes, 401 Token revoked
+3. jwt.verify + type === access check
+4. If all correct, req.user = id, email, org_id, role
+
+Role Check - requireRole:
+- requireRole('admin') - Only Admin
+- requireRole('admin', 'manager') - Admin and Manager, Member not allowed
+- If Role not match, 403 Forbidden
+
+Tenant Check - requireSameOrg:
+- org_id in Request must match org_id in Token
+- If not match, 403 Not allowed
+- Every Query uses WHERE org_id = req.user.org_id
+
+### 8. Database Tables
+users: id, name, email, password_hash (bcrypt)
+memberships: org_id, user_id, role (admin / manager / member)
+refresh_tokens: user_id, token_hash (SHA-256), expires_at, revoked
+revoked_tokens: token_hash (SHA-256), expires_at
+
+### 9. Role Permission Matrix
+Admin: Login, Dashboard, Members, Projects, Create Project, Create Task, View Tasks - Yes. Other Org Data - No
+Manager: Login, Dashboard, Members, Projects, Create Project, Create Task, View Tasks - Yes. Other Org Data - No
+Member: Login, Dashboard, View Own Tasks - Yes. Members, Projects, Create - No. Other Org Data - No
+
+### 10. Security Features
+1. Password never in plain text, only bcrypt Hash
+2. Token never in plain text in DB, only SHA-256 Hash
+3. Access Token only 15 minutes
+4. Rotation - Old token revoked on Refresh, Replay Attack not possible
+5. Revocation - After Logout, old token cannot be used
+6. Type Check - Refresh Token cannot call API
+7. Backend Enforcement - Cannot be bypassed with Postman
+8. Tenant Isolation - One Org cannot see other Org data
+
+### 11. Testing
+Test 1 - Without Token /me -> 401 Login required
+Test 2 - Login with correct password -> accessToken + refreshToken
+Test 3 - Wrong Password -> 401 Invalid email or password
+Test 4 - Same Refresh Token 2 times -> First time ok, second time 401
+Test 5 - Logout then use old Token -> 401 Token revoked
+Test 6 - Member Token for Admin API -> 403 Forbidden
+Test 7 - Org 1 Token for Org 2 Data -> 403 Not allowed
+
+### 12. Frontend Dashboards
+Admin Dashboard: /admin - Members, Projects, Tasks
+Manager Dashboard: /manager - Own Projects and Team
+Member Dashboard: /member - Own Tasks
+Login Page: /login
+
+### 13. How To Run
+Backend:
+cd backend
+npm install
+npm run dev
+# http://localhost:4000
+
+Frontend:
+cd frontend
+npm install
+npm run dev
+# http://localhost:3000
+
+### 14. Demo Login
+Admin: rahul@test.com / 123456
+Manager: priya@test.com / 123456
+Member: amit@test.com / 123456
+
+### 15. Conclusion
+In this Assessment, we built a complete Secure Authentication System in Backend. Access Token expires in 15 minutes, Refresh Token Rotation makes old token unusable, Logout revokes token, and Role + Org check happens on every API in Backend. So this system is Secure and fulfills all requirements of Assessment 04.
+
+Status: Assessment 04 - COMPLETED
