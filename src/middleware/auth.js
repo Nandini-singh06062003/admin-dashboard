@@ -2,14 +2,15 @@ const jwt = require('jsonwebtoken');
 
 module.exports = (req, res, next) => {
   const header = req.headers.authorization;
-  if (!header) return res.status(401).json({ error: 'No token' });
-
+  if (!header || !header.startsWith('Bearer ')) {
+    return res.status(401).json({ error: 'Token not found' });
+  }
   const token = header.split(' ')[1];
   try {
     const decoded = jwt.verify(token, process.env.JWT_SECRET || 'secret');
     req.user = decoded;
     next();
-  } catch (err) {
-    res.status(401).json({ error: 'Invalid token' });
+  } catch (e) {
+    return res.status(401).json({ error: 'Token is invalid or expired' });
   }
 };

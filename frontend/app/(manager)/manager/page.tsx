@@ -3,7 +3,7 @@ import { useEffect } from "react";
 
 export default function ManagerPage() {
   useEffect(() => {
-    if (localStorage.getItem("role") !== "manager") {
+    if (localStorage.getItem("user-role") !== "manager") {
       window.location.href = "/login";
     }
   }, []);

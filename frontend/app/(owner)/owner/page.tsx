@@ -3,7 +3,7 @@ import { useEffect } from "react";
 
 export default function OwnerPage() {
   useEffect(() => {
-    if (localStorage.getItem("role") !== "owner") {
+    if (localStorage.getItem("user-role") !== "owner") {
       window.location.href = "/login";
     }
   }, []);
