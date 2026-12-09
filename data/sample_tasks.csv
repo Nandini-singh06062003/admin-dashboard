@@ -1,0 +1,7 @@
+task_id,title,assignee,status,due_date,completed_at,hours_spent
+T001,Design dashboard,Nandini,done,2026-12-01,2026-11-30,5
+T002,Fix login bug,Rahul,in_progress,2026-12-05,,3.5
+T003,Write docs,Nandini,todo,2026-11-20,,0
+T004,Setup database,Rahul,done,2026-12-02,2026-12-01,8
+T005,Test API,Nandini,blocked,2026-12-03,,2
+T006,Bad row test,,bad_status,not-a-date,,xyz

@@ -1,0 +1,21 @@
+# Worksphere Analytics - Python CLI
+
+A Python CLI tool that creates a task summary from a CSV file.
+
+## Setup
+pip install pytest
+
+## Usage
+python -m worksphere_analytics.cli --input data/sample_tasks.csv --out-dir data
+
+This will create:
+- data/summary.json
+- data/summary.csv
+
+## Tests
+python -m pytest tests/test_processor.py -v
+
+## Design
+- processor.py - Reads the CSV and builds the summary
+- validation.py - Checks the data for errors
+- cli.py - Takes input from command line and writes the output
