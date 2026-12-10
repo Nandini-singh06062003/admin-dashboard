@@ -1,6 +1,7 @@
 from fastapi import FastAPI, Header, HTTPException
 from pydantic import BaseModel
 from typing import List, Optional
+from datetime import date
 
 app = FastAPI(title="Worksphere Analytics")
 
@@ -12,6 +13,7 @@ class Task(BaseModel):
     status: str  # todo, doing, done
     assignee: str
     cycle_days: float
+    due_date: Optional[date] = None
 
 class AnalyticsRequest(BaseModel):
     project: str
@@ -53,12 +55,12 @@ def cycle_time(req: AnalyticsRequest, authorization: Optional[str] = Header(None
         raise HTTPException(status_code=400, detail="No tasks provided")
     avg = round(sum(t.cycle_days for t in req.tasks) / len(req.tasks), 2)
     return {"project": req.project, "avg_cycle_days": avg}
+
 @app.post("/analytics/delivery-forecast")
 def delivery_forecast(payload: AnalyticsRequest):
     total = len(payload.tasks)
     done = sum(1 for t in payload.tasks if t.status == "done")
     remaining = total - done
-    # simple forecast: agar 50% se zyada done hai to on-track
     if total == 0:
         return {"forecast": "no-data", "remaining_tasks": 0}
     progress = done / total
@@ -77,12 +79,11 @@ def ai_insights(payload: AnalyticsRequest):
     else:
         insight = "AI Insight: Project on-track hai, great work!"
     return {"insight": insight, "overdue": overdue, "total": total}
+
 # ---- Assessment 07 - Jobs + Real-time + Agent Workflow ----
 from worksphere_analytics.jobs import (
     enqueue_job, process_job, JOBS, DEAD_LETTER, EVENTS, CHECKPOINTS, run_agent_workflow, publish_event
 )
-from pydantic import BaseModel
-from typing import Optional
 
 class JobRequest(BaseModel):
     type: str = "notification"
@@ -97,7 +98,6 @@ class AgentRequest(BaseModel):
 @app.post("/jobs/enqueue")
 def enqueue(job: JobRequest):
     new_job, created = enqueue_job(job.type, job.payload, job.idempotency_key)
-    # Process immediately for demo
     process_job(new_job["job_id"])
     return {"job": new_job, "created_new": created, "message": "Job enqueued and processed"}
 
@@ -117,6 +117,8 @@ def get_events():
 def agent_run(req: AgentRequest):
     result = run_agent_workflow(req.workflow_id, req.task, req.payload)
     return {"workflow": result}
+
+# ---- Assessment 08 - Integrations + MCP ----
 from worksphere_analytics.integrations import upload_file, send_email, create_subscription, handle_webhook, FILES, EMAILS, SUBSCRIPTIONS, WEBHOOK_EVENTS, WEBHOOK_SECRET
 from worksphere_analytics.mcp_tools import TOOLS, call_tool, AUDIT
 import hashlib, hmac
@@ -152,10 +154,12 @@ def mcp_call(data: dict):
 @app.get("/mcp/audit")
 def mcp_audit():
     return {"audit": AUDIT}
+
+# ---- Health ----
 from worksphere_analytics.config import get_config, validate_config
 
 @app.get("/health")
 def health():
     cfg = get_config()
     validate_config(cfg)
-    return {"status": "healthy", "ai_enabled": cfg["ai_enabled"], "ai_provider": cfg["ai_provider"]}
+    return {"status": "ok", "ai_enabled": cfg["ai_enabled"], "ai_provider": cfg["ai_provider"]}
