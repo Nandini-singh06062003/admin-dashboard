@@ -23,9 +23,6 @@ def check_auth(authorization: Optional[str] = Header(None)):
         raise HTTPException(status_code=401, detail="Unauthorized")
 
 # --- Endpoints ---
-@app.get("/health")
-def health():
-    return {"status": "ok"}
 
 @app.get("/ready")
 def ready():
@@ -155,3 +152,10 @@ def mcp_call(data: dict):
 @app.get("/mcp/audit")
 def mcp_audit():
     return {"audit": AUDIT}
+from worksphere_analytics.config import get_config, validate_config
+
+@app.get("/health")
+def health():
+    cfg = get_config()
+    validate_config(cfg)
+    return {"status": "healthy", "ai_enabled": cfg["ai_enabled"], "ai_provider": cfg["ai_provider"]}
