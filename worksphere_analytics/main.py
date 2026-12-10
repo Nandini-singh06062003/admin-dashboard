@@ -1,0 +1,82 @@
+from fastapi import FastAPI, Header, HTTPException
+from pydantic import BaseModel
+from typing import List, Optional
+
+app = FastAPI(title="Worksphere Analytics")
+
+API_TOKEN = "test-token-123"
+
+# --- Models ---
+class Task(BaseModel):
+    id: str
+    status: str  # todo, doing, done
+    assignee: str
+    cycle_days: float
+
+class AnalyticsRequest(BaseModel):
+    project: str
+    tasks: List[Task]
+
+# --- Auth check ---
+def check_auth(authorization: Optional[str] = Header(None)):
+    if authorization != f"Bearer {API_TOKEN}":
+        raise HTTPException(status_code=401, detail="Unauthorized")
+
+# --- Endpoints ---
+@app.get("/health")
+def health():
+    return {"status": "ok"}
+
+@app.get("/ready")
+def ready():
+    return {"status": "ready"}
+
+@app.post("/analytics/project-health")
+def project_health(req: AnalyticsRequest, authorization: Optional[str] = Header(None)):
+    check_auth(authorization)
+    total = len(req.tasks)
+    if total == 0:
+        raise HTTPException(status_code=400, detail="No tasks provided")
+    done = sum(1 for t in req.tasks if t.status == "done")
+    health_pct = round((done / total) * 100, 2)
+    return {"project": req.project, "total_tasks": total, "done": done, "health_percent": health_pct}
+
+@app.post("/analytics/workload")
+def workload(req: AnalyticsRequest, authorization: Optional[str] = Header(None)):
+    check_auth(authorization)
+    counts = {}
+    for t in req.tasks:
+        counts[t.assignee] = counts.get(t.assignee, 0) + 1
+    return {"project": req.project, "workload": counts}
+
+@app.post("/analytics/cycle-time")
+def cycle_time(req: AnalyticsRequest, authorization: Optional[str] = Header(None)):
+    check_auth(authorization)
+    if not req.tasks:
+        raise HTTPException(status_code=400, detail="No tasks provided")
+    avg = round(sum(t.cycle_days for t in req.tasks) / len(req.tasks), 2)
+    return {"project": req.project, "avg_cycle_days": avg}
+@app.post("/analytics/delivery-forecast")
+def delivery_forecast(payload: AnalyticsRequest):
+    total = len(payload.tasks)
+    done = sum(1 for t in payload.tasks if t.status == "done")
+    remaining = total - done
+    # simple forecast: agar 50% se zyada done hai to on-track
+    if total == 0:
+        return {"forecast": "no-data", "remaining_tasks": 0}
+    progress = done / total
+    forecast = "on-track" if progress >= 0.5 else "at-risk"
+    return {"forecast": forecast, "progress": round(progress, 2), "remaining_tasks": remaining}
+
+@app.post("/analytics/ai-insights")
+def ai_insights(payload: AnalyticsRequest):
+    total = len(payload.tasks)
+    done = sum(1 for t in payload.tasks if t.status == "done")
+    overdue = sum(1 for t in payload.tasks if t.status != "done" and t.due_date and t.due_date < date.today())
+    if overdue > 0:
+        insight = f"AI Insight: {overdue} tasks overdue hai, inhe pehle complete karo."
+    elif total > 0 and done / total < 0.5:
+        insight = "AI Insight: Progress slow hai, workload redistribute karo."
+    else:
+        insight = "AI Insight: Project on-track hai, great work!"
+    return {"insight": insight, "overdue": overdue, "total": total}
