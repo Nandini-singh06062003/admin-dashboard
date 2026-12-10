@@ -120,3 +120,38 @@ def get_events():
 def agent_run(req: AgentRequest):
     result = run_agent_workflow(req.workflow_id, req.task, req.payload)
     return {"workflow": result}
+from worksphere_analytics.integrations import upload_file, send_email, create_subscription, handle_webhook, FILES, EMAILS, SUBSCRIPTIONS, WEBHOOK_EVENTS, WEBHOOK_SECRET
+from worksphere_analytics.mcp_tools import TOOLS, call_tool, AUDIT
+import hashlib, hmac
+
+@app.post("/integrations/email")
+def api_email(data: dict):
+    return send_email(data["to"], data["subject"], data["body"])
+
+@app.post("/integrations/upload")
+def api_upload(data: dict):
+    return upload_file(data["filename"], data["content"])
+
+@app.post("/integrations/subscription")
+def api_sub(data: dict):
+    return create_subscription(data["user_id"], data["plan"])
+
+@app.post("/webhooks/payment")
+def api_webhook(data: dict):
+    return handle_webhook(data["event_id"], data["payload"], data["signature"])
+
+@app.get("/integrations/list")
+def api_list():
+    return {"files": list(FILES.values()), "emails": EMAILS, "subs": list(SUBSCRIPTIONS.values()), "webhooks": WEBHOOK_EVENTS}
+
+@app.get("/mcp/tools")
+def mcp_list():
+    return {"tools": TOOLS}
+
+@app.post("/mcp/call")
+def mcp_call(data: dict):
+    return call_tool(data["name"], data.get("args", {}), data.get("approved", False), data.get("idempotency_key", ""))
+
+@app.get("/mcp/audit")
+def mcp_audit():
+    return {"audit": AUDIT}
