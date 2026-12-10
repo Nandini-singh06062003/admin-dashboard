@@ -80,3 +80,43 @@ def ai_insights(payload: AnalyticsRequest):
     else:
         insight = "AI Insight: Project on-track hai, great work!"
     return {"insight": insight, "overdue": overdue, "total": total}
+# ---- Assessment 07 - Jobs + Real-time + Agent Workflow ----
+from worksphere_analytics.jobs import (
+    enqueue_job, process_job, JOBS, DEAD_LETTER, EVENTS, CHECKPOINTS, run_agent_workflow, publish_event
+)
+from pydantic import BaseModel
+from typing import Optional
+
+class JobRequest(BaseModel):
+    type: str = "notification"
+    payload: dict = {}
+    idempotency_key: Optional[str] = None
+
+class AgentRequest(BaseModel):
+    workflow_id: str = "wf_1"
+    task: str = "Create task for homepage"
+    payload: dict = {}
+
+@app.post("/jobs/enqueue")
+def enqueue(job: JobRequest):
+    new_job, created = enqueue_job(job.type, job.payload, job.idempotency_key)
+    # Process immediately for demo
+    process_job(new_job["job_id"])
+    return {"job": new_job, "created_new": created, "message": "Job enqueued and processed"}
+
+@app.get("/jobs")
+def list_jobs():
+    return {"jobs": list(JOBS.values())}
+
+@app.get("/jobs/dead-letter")
+def dead_letter():
+    return {"dead_letter": DEAD_LETTER, "count": len(DEAD_LETTER)}
+
+@app.get("/events")
+def get_events():
+    return {"events": EVENTS[-20:], "count": len(EVENTS)}
+
+@app.post("/agent/run")
+def agent_run(req: AgentRequest):
+    result = run_agent_workflow(req.workflow_id, req.task, req.payload)
+    return {"workflow": result}
