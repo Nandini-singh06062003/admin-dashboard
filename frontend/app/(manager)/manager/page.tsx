@@ -36,32 +36,18 @@ export default function ManagerPage() {
       .catch(() => {});
   }, []);
 
-  const handleLogout = () => {
-    localStorage.removeItem("token");
-    localStorage.removeItem("user-role");
-    localStorage.removeItem("user-email");
-    document.cookie = "user-role=; path=/; max-age=0";
-    window.location.href = "/login";
-  };
-
   if (loading) {
     return <p className="p-6">Loading Manager Dashboard...</p>;
   }
 
   return (
     <div className="p-6">
-      <div className="flex justify-between items-center mb-6">
+      <div className="mb-6">
         <div>
           <h1 className="text-2xl font-bold">Manager Dashboard</h1>
           <p className="text-gray-500">Welcome, {user?.email}</p>
           <p className="text-sm text-gray-400">Role: {user?.role || "manager"}</p>
         </div>
-        <button
-          onClick={handleLogout}
-          className="bg-red-500 text-white px-4 py-2 rounded-lg"
-        >
-          Logout
-        </button>
       </div>
 
       <div className="grid grid-cols-3 gap-4 mb-6">

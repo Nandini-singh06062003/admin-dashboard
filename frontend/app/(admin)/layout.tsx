@@ -2,6 +2,12 @@
 import Link from "next/link";
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
+  const handleLogout = () => {
+    document.cookie = "user-role=; path=/; max-age=0";
+    localStorage.clear();
+    window.location.href = "/login";
+  };
+
   return (
     <div style={{ display: "flex", minHeight: "100vh" }}>
       {/* Sidebar */}
@@ -12,6 +18,9 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         <Link href="/admin/projects" style={{ color: "white" }}>Projects</Link>
         <Link href="/admin/tasks" style={{ color: "white" }}>Tasks</Link>
         <Link href="/admin/members" style={{ color: "white" }}>Members</Link>
+        <button onClick={handleLogout} style={{ background: "red", color: "white", padding: "8px", borderRadius: "6px", marginTop: "auto", cursor: "pointer", border: "none" }}>
+          Logout
+        </button>
       </div>
 
       {/* Page Content */}
