@@ -1,0 +1,26 @@
+{
+  "total_tasks": 5,
+  "completed_tasks": 2,
+  "overdue_tasks": 3,
+  "completion_rate": 40.0,
+  "by_assignee": {
+    "Nandini": {
+      "total": 3,
+      "done": 1,
+      "overdue": 2,
+      "hours": 7.0,
+      "completion_rate": 33.33
+    },
+    "Rahul": {
+      "total": 2,
+      "done": 1,
+      "overdue": 1,
+      "hours": 11.5,
+      "completion_rate": 50.0
+    }
+  },
+  "errors_count": 1,
+  "errors": [
+    "Line 7: missing assignee; invalid status: bad_status; bad due_date: not-a-date; bad hours_spent: xyz"
+  ]
+}

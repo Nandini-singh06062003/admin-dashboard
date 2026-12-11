@@ -57,7 +57,8 @@ def cycle_time(req: AnalyticsRequest, authorization: Optional[str] = Header(None
     return {"project": req.project, "avg_cycle_days": avg}
 
 @app.post("/analytics/delivery-forecast")
-def delivery_forecast(payload: AnalyticsRequest):
+def delivery_forecast(payload: AnalyticsRequest, authorization: Optional[str] = Header(None)):
+    check_auth(authorization)
     total = len(payload.tasks)
     done = sum(1 for t in payload.tasks if t.status == "done")
     remaining = total - done
@@ -67,8 +68,13 @@ def delivery_forecast(payload: AnalyticsRequest):
     forecast = "on-track" if progress >= 0.5 else "at-risk"
     return {"forecast": forecast, "progress": round(progress, 2), "remaining_tasks": remaining}
 
+@app.post("/analytics/delivery")
+def delivery_alias(payload: AnalyticsRequest, authorization: Optional[str] = Header(None)):
+    return delivery_forecast(payload, authorization)
+
 @app.post("/analytics/ai-insights")
-def ai_insights(payload: AnalyticsRequest):
+def ai_insights(payload: AnalyticsRequest, authorization: Optional[str] = Header(None)):
+    check_auth(authorization)
     total = len(payload.tasks)
     done = sum(1 for t in payload.tasks if t.status == "done")
     overdue = sum(1 for t in payload.tasks if t.status != "done" and t.due_date and t.due_date < date.today())
